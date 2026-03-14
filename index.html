@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickChat</title>
+    <!-- 1. Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Simple scrollbar for chat lists */
+        .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 20px; }
+        /* Simple scrollbar for messages */
+        .message-scroll::-webkit-scrollbar { width: 6px; }
+        .message-scroll::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 20px; }
+    </style>
+</head>
+<body class="h-full">
+
+<!-- 
+  ================================================================
+  HTML STRUCTURE
+  ================================================================
+  We have three main top-level views:
+  1. #loading-screen: A simple spinner shown on first load.
+  2. #auth-screen:   Contains both Login and Sign Up forms.
+  3. #app-screen:    The main chat application, hidden until login.
+  ================================================================
+-->
+
+<!-- Loading Screen -->
+<div id="loading-screen" class="flex items-center justify-center h-full">
+    <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+    </svg>
+</div>
+
+<!-- Auth Screen (Login / Sign Up) -->
+<div id="auth-screen" class="hidden h-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+        
+        <!-- Login Form -->
+        <div id="login-container">
+            <div>
+                <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">Sign in to QuickChat</h2>
+            </div>
+            <form id="login-form" class="mt-8 space-y-6">
+                <div class="rounded-md shadow-sm -space-y-px">
+                    <div>
+                        <input id="login-email" type="email" autocomplete="email" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Email address">
+                    </div>
+                    <div>
+                        <input id="login-password" type="password" autocomplete="current-password" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Password">
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Sign in
+                    </button>
+                </div>
+                <p class="text-center text-sm">
+                    Don't have an account? <a href="#" id="show-signup" class="font-medium text-blue-600 hover:text-blue-500">Sign up</a>
+                </p>
+            </form>
+        </div>
+
+        <!-- Sign Up Form -->
+        <div id="signup-container" class="hidden">
+            <div>
+                <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">Create your account</h2>
+            </div>
+            <form id="signup-form" class="mt-8 space-y-6">
+                <div class="rounded-md shadow-sm -space-y-px">
+                    <div>
+                        <input id="signup-username" type="text" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Username (e.g., satyam_verma)">
+                    </div>
+                    <div>
+                        <input id="signup-displayname" type="text" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Display Name (e.g., Satyam Verma)">
+                    </div>
+                    <div>
+                        <input id="signup-email" type="email" autocomplete="email" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Email address">
+                    </div>
+                    <div>
+                        <input id="signup-password" type="password" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Password">
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Sign up
+                    </button>
+                </div>
+                <p class="text-center text-sm">
+                    Already have an account? <a href="#" id="show-login" class="font-medium text-blue-600 hover:text-blue-500">Sign in</a>
+                </p>
+            </form>
+        </div>
+        
+        <p id="auth-error" class="text-center text-sm text-red-600"></p>
+    </div>
+</div>
+
+<!-- Main App Screen -->
+<div id="app-screen" class="hidden h-full">
+    <div class="flex h-full">
+        <!-- Sidebar -->
+        <div class="flex flex-col w-80 bg-gray-800 text-gray-200">
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <div id="sidebar-profile-pic" class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center font-bold text-white text-xl"></div>
+                    <span id="sidebar-displayname" class="font-semibold text-lg"></span>
+                </div>
+                <button id="logout-button" class="p-2 rounded-md hover:bg-gray-700" title="Logout">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                </button>
+            </div>
+            
+            <!-- New Chat Buttons -->
+            <div class="p-4 space-y-2 border-b border-gray-700">
+                <button id="new-chat-button" class="w-full text-left py-2 px-3 rounded-md text-sm font-medium bg-gray-700 hover:bg-gray-600">
+                    New Private Chat
+                </button>
+                <button id="new-group-button" class="w-full text-left py-2 px-3 rounded-md text-sm font-medium bg-gray-700 hover:bg-gray-600">
+                    Create New Group
+                </button>
+            </div>
+
+            <!-- Chat List -->
+            <div id="chat-list" class="flex-1 overflow-y-auto sidebar-scroll">
+                <!-- Chat items will be dynamically inserted here -->
+                <p class="p-4 text-gray-400 text-sm">Loading chats...</p>
+            </div>
+
+            <!-- Profile Uploader -->
+            <div class="p-4 border-t border-gray-700">
+                <label for="photo-upload" class="text-sm text-gray-400">Update profile picture:</label>
+                <input type="file" id="photo-upload" class="text-sm text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 w-full" accept="image/png, image/jpeg">
+                <p id="upload-status" class="text-xs text-green-400 mt-1"></p>
+            </div>
+        </div>
+        
+        <!-- Main Chat Area -->
+        <div class="flex-1 flex flex-col bg-gray-100">
+            <!-- Chat Header -->
+            <div id="chat-header" class="p-4 border-b border-gray-300 bg-white shadow-sm flex items-center space-x-3">
+                <div id="chat-header-pic" class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center font-bold text-gray-600 text-xl">?</div>
+                <h2 id="chat-header-name" class="font-semibold text-xl text-gray-800">Select a chat to begin</h2>
+            </div>
+            
+            <!-- Messages -->
+            <div id="message-list" class="flex-1 p-4 overflow-y-auto message-scroll space-y-4">
+                <!-- Messages will be dynamically inserted here -->
+            </div>
+            
+            <!-- Message Input -->
+            <div class="p-4 bg-white border-t border-gray-300">
+                <form id="message-form" class="flex items-center space-x-3">
+                    <input id="message-input" type="text" class="flex-1 border border-gray-300 rounded-full py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Type a message..." autocomplete="off" disabled>
+                    <button type="submit" class="bg-blue-600 text-white rounded-full p-2" disabled>
+                        <svg class="w-6 h-6 transform rotate-90" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+
+<!-- New Chat Modal -->
+<div id="new-chat-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <h3 class="text-lg font-medium text-gray-900">Start a new chat</h3>
+        <p class="text-sm text-gray-500 mt-1">Find a user by their unique username.</p>
+        <form id="new-chat-form" class="mt-4">
+            <input type="text" id="new-chat-username" class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="Enter username (e.g., satyam_verma)">
+            <div id="new-chat-results" class="mt-2 space-y-2"></div>
+            <p id="new-chat-error" class="text-sm text-red-600 mt-2"></p>
+            <div class="mt-4 flex justify-end space-x-2">
+                <button type="button" id="new-chat-cancel" class="py-2 px-4 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- New Group Modal -->
+<div id="new-group-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 w-full max-w-lg">
+        <h3 class="text-lg font-medium text-gray-900">Create a new group</h3>
+        <form id="new-group-form" class="mt-4 space-y-4">
+            <div>
+                <label for="new-group-name" class="block text-sm font-medium text-gray-700">Group Name</label>
+                <input type="text" id="new-group-name" class="w-full border border-gray-300 rounded-md px-3 py-2 mt-1" required>
+            </div>
+            <div>
+                <label for="new-group-search" class="block text-sm font-medium text-gray-700">Add members by username</label>
+                <input type="text" id="new-group-search" class="w-full border border-gray-300 rounded-md px-3 py-2 mt-1" placeholder="Search for users...">
+                <div id="new-group-search-results" class="mt-2 space-y-2 max-h-32 overflow-y-auto"></div>
+            </div>
+            <div>
+                <h4 class="text-sm font-medium text-gray-700">Group Members</h4>
+                <div id="new-group-members" class="mt-2 space-x-2">
+                    <!-- Members will be added here -->
+                </div>
+            </div>
+            <p id="new-group-error" class="text-sm text-red-600"></p>
+            <div class="mt-6 flex justify-end space-x-2">
+                <button type="button" id="new-group-cancel" class="py-2 px-4 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">Cancel</button>
+                <button type="submit" class="py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700">Create Group</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- 
+  ================================================================
+  FIREBASE & JAVASCRIPT
+  ================================================================
+  All application logic is contained in this script block.
+  ================================================================
+-->
+<script type="module">
+    // 2. Import Firebase SDKs
+    // Make sure to use the latest v9+ modular SDKs
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-app.js";
+    import { 
+        getAuth, 
+        onAuthStateChanged, 
+        createUserWithEmailAndPassword, 
+        signInWithEmailAndPassword, 
+        signOut 
+    } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-auth.js";
+    import { 
+        getFirestore, 
+        doc, 
+        setDoc, 
+        getDoc, 
+        getDocs, 
+        collection, 
+        query, 
+        where, 
+        addDoc, 
+        onSnapshot, 
+        orderBy, 
+        Timestamp, 
+        runTransaction,
+        updateDoc,
+        arrayUnion,
+        limit
+    } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore.js";
+    import { 
+        getStorage, 
+        ref, 
+        uploadBytes, 
+        getDownloadURL 
+    } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-storage.js";
+
+    // 3. 🔥 PASTE YOUR FIREBASE CONFIG HERE 🔥
+    
+    // This config is found in your Firebase project settings
+    const firebaseConfig = {
+
+  apiKey: "AIzaSyCEfDKPP7K7DUIyfmJsMLELnAzxT17GBgA",
+
+  authDomain: "quickchat-c8102.firebaseapp.com",
+
+  projectId: "quickchat-c8102",
+
+  storageBucket: "quickchat-c8102.firebasestorage.app",
+
+  messagingSenderId: "1086488516974",
+
+  appId: "1:1086488516974:web:b976c4f91f9e6ff2d5c97f",
+
+  measurementId: "G-NY6RP2CNK0"
+
+};
+
+
+
+    // 4. Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const storage = getStorage(app);
+
+    // 5. Global State
+    // We'll store the current user, active chat, and listeners here
+    let currentUser = null;
+    let activeChatId = null;
+    let activeChatType = null;
+    
+    // Unsubscribe functions to prevent memory leaks
+    let unsubscribeChatList = null;
+    let unsubscribeMessages = null;
+    
+    // Helper function to generate default profile pic
+    const createDefaultProfilePic = (initial) => {
+        const colors = ['#f56565', '#ed8936', '#ecc94b', '#48bb78', '#38b2ac', '#4299e1', '#667eea', '#9f7aea', '#ed64a6'];
+        const color = colors[initial.charCodeAt(0) % colors.length];
+        return `<div class="w-full h-full rounded-full flex items-center justify-center font-bold text-white text-xl" style="background-color: ${color}">${initial.toUpperCase()}</div>`;
+    };
+
+    // Helper function to generate an image profile pic
+    const createImageProfilePic = (url) => {
+        return `<img src="${url}" alt="Profile" class="w-full h-full rounded-full object-cover">`;
+    };
+
+    // Helper function to render a user's profile pic
+    const renderProfilePic = (userDoc, size = 'w-10 h-10') => {
+        if (userDoc.photoURL) {
+            return `<img src="${userDoc.photoURL}" alt="${userDoc.displayName}" class="${size} rounded-full object-cover">`;
+        } else {
+            const initial = userDoc.username.charAt(0).toUpperCase();
+            const colors = ['#f56565', '#ed8936', '#ecc94b', '#48bb78', '#38b2ac', '#4299e1', '#667eea', '#9f7aea', '#ed64a6'];
+            const color = colors[initial.charCodeAt(0) % colors.length];
+            return `<div class="${size} rounded-full flex items-center justify-center font-bold text-white text-xl" style="background-color: ${color}">${initial}</div>`;
+        }
+    };
+    
+    // 6. DOM Element References
+    const loadingScreen = document.getElementById("loading-screen");
+    const authScreen = document.getElementById("auth-screen");
+    const appScreen = document.getElementById("app-screen");
+    const authError = document.getElementById("auth-error");
+    
+    // Login / Signup
+    const loginContainer = document.getElementById("login-container");
+    const signupContainer = document.getElementById("signup-container");
+    const showSignup = document.getElementById("show-signup");
+    const showLogin = document.getElementById("show-login");
+    const loginForm = document.getElementById("login-form");
+    const signupForm = document.getElementById("signup-form");
+    
+    // Sidebar
+    const sidebarProfilePic = document.getElementById("sidebar-profile-pic");
+    const sidebarDisplayName = document.getElementById("sidebar-displayname");
+    const logoutButton = document.getElementById("logout-button");
+    const newChatButton = document.getElementById("new-chat-button");
+    const newGroupButton = document.getElementById("new-group-button");
+    const chatList = document.getElementById("chat-list");
+    const photoUpload = document.getElementById("photo-upload");
+    const uploadStatus = document.getElementById("upload-status");
+    
+    // Chat Area
+    const chatHeader = document.getElementById("chat-header");
+    const chatHeaderPic = document.getElementById("chat-header-pic");
+    const chatHeaderName = document.getElementById("chat-header-name");
+    const messageList = document.getElementById("message-list");
+    const messageForm = document.getElementById("message-form");
+    const messageInput = document.getElementById("message-input");
+    
+    // New Chat Modal
+    const newChatModal = document.getElementById("new-chat-modal");
+    const newChatForm = document.getElementById("new-chat-form");
+    const newChatUsername = document.getElementById("new-chat-username");
+    const newChatResults = document.getElementById("new-chat-results");
+    const newChatError = document.getElementById("new-chat-error");
+    const newChatCancel = document.getElementById("new-chat-cancel");
+    
+    // New Group Modal
+    const newGroupModal = document.getElementById("new-group-modal");
+    const newGroupForm = document.getElementById("new-group-form");
+    const newGroupName = document.getElementById("new-group-name");
+    const newGroupSearch = document.getElementById("new-group-search");
+    const newGroupSearchResults = document.getElementById("new-group-search-results");
+    const newGroupMembers = document.getElementById("new-group-members");
+    const newGroupError = document.getElementById("new-group-error");
+    const newGroupCancel = document.getElementById("new-group-cancel");
+    let newGroupMemberIds = [];
+
+    // ===================================
+    // 7. AUTHENTICATION LOGIC
+    // ===================================
+    
+    // Toggle between login and signup forms
+    showSignup.addEventListener("click", (e) => {
+        e.preventDefault();
+        loginContainer.classList.add("hidden");
+        signupContainer.classList.remove("hidden");
+        authError.textContent = "";
+    });
+    
+    showLogin.addEventListener("click", (e) => {
+        e.preventDefault();
+        signupContainer.classList.add("hidden");
+        loginContainer.classList.remove("hidden");
+        authError.textContent = "";
+    });
+
+    // Handle Sign Up
+    signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        authError.textContent = "";
+        
+        const username = document.getElementById("signup-username").value.toLowerCase();
+        const displayName = document.getElementById("signup-displayname").value;
+        const email = document.getElementById("signup-email").value;
+        const password = document.getElementById("signup-password").value;
+
+        // Check for username uniqueness
+        const usernameDoc = await getDoc(doc(db, "usernames", username));
+        if (usernameDoc.exists()) {
+            authError.textContent = "This username is already taken. Please choose another.";
+            return;
+        }
+
+        try {
+            // 1. Create user in Auth
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+            
+            // 2. Create user document in Firestore
+            const userDocData = {
+                uid: user.uid,
+                username: username,
+                displayName: displayName,
+                email: email,
+                photoURL: null,
+                createdAt: Timestamp.now()
+            };
+            await setDoc(doc(db, "users", user.uid), userDocData);
+            
+            // 3. Create username lookup document
+            await setDoc(doc(db, "usernames", username), { uid: user.uid });
+            
+            // No need to redirect, onAuthStateChanged will handle it
+        } catch (error) {
+            authError.textContent = error.message;
+        }
+    });
+
+    // Handle Login
+    loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        authError.textContent = "";
+        
+        const email = document.getElementById("login-email").value;
+        const password = document.getElementById("login-password").value;
+
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+            // No need to redirect, onAuthStateChanged will handle it
+        } catch (error) {
+            authError.textContent = "Invalid email or password.";
+        }
+    });
+    
+    // Handle Logout
+    logoutButton.addEventListener("click", async () => {
+        if (unsubscribeChatList) unsubscribeChatList();
+        if (unsubscribeMessages) unsubscribeMessages();
+        currentUser = null;
+        activeChatId = null;
+        
+        await signOut(auth);
+    });
+
+    // Main Auth State Observer
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            // User is signed in
+            const userDoc = await getDoc(doc(db, "users", user.uid));
+            if (userDoc.exists()) {
+                currentUser = userDoc.data();
+                
+                // Show app, hide auth
+                authScreen.classList.add("hidden");
+                appScreen.classList.remove("hidden");
+                loadingScreen.classList.add("hidden");
+                
+                // Init app for this user
+                initApp();
+            } else {
+                // This shouldn't happen, but good to handle
+                authError.textContent = "Could not find user data. Please sign up again.";
+                await signOut(auth);
+            }
+        } else {
+            // User is signed out
+            currentUser = null;
+            appScreen.classList.add("hidden");
+            authScreen.classList.remove("hidden");
+            loadingScreen.classList.add("hidden");
+        }
+    });
+
+    // ===================================
+    // 8. APP INITIALIZATION
+    // ===================================
+    
+    function initApp() {
+        // Load sidebar user info
+        sidebarDisplayName.textContent = currentUser.displayName;
+        if (currentUser.photoURL) {
+            sidebarProfilePic.innerHTML = createImageProfilePic(currentUser.photoURL);
+        } else {
+            sidebarProfilePic.innerHTML = createDefaultProfilePic(currentUser.username.charAt(0));
+        }
+
+        // Listen for chat list changes
+        listenForChatList();
+    }
+    
+    // ===================================
+    // 9. CHAT LIST (SIDEBAR) LOGIC
+    // ===================================
+    
+    function listenForChatList() {
+        if (unsubscribeChatList) unsubscribeChatList(); // Stop previous listener
+
+        const q = query(
+            collection(db, "chats"), 
+            where("participants", "array-contains", currentUser.uid),
+            orderBy("lastMessageTimestamp", "desc")
+        );
+        
+        unsubscribeChatList = onSnapshot(q, async (querySnapshot) => {
+            if (querySnapshot.empty) {
+                chatList.innerHTML = '<p class="p-4 text-gray-400 text-sm">No chats yet. Start a new one!</p>';
+                return;
+            }
+            
+            chatList.innerHTML = ''; // Clear list
+            
+            for (const chatDoc of querySnapshot.docs) {
+                const chatData = chatDoc.data();
+                let chatName = "";
+                let chatPic = "";
+                
+                if (chatData.type === "private") {
+                    // 1-to-1 chat. Find the *other* user
+                    const otherUserId = chatData.participants.find(uid => uid !== currentUser.uid);
+                    const userDoc = await getDoc(doc(db, "users", otherUserId));
+                    if (userDoc.exists()) {
+                        chatName = userDoc.data().displayName;
+                        chatPic = renderProfilePic(userDoc.data(), 'w-10 h-10');
+                    } else {
+                        chatName = "Unknown User";
+                        chatPic = createDefaultProfilePic("?");
+                    }
+                } else {
+                    // Group chat
+                    chatName = chatData.name;
+                    chatPic = createDefaultProfilePic(chatName.charAt(0)); // Group chat pic
+                }
+                
+                const lastMessage = chatData.lastMessage ? chatData.lastMessage : "No messages yet";
+                const isActive = chatDoc.id === activeChatId;
+                
+                const chatItem = document.createElement("div");
+                chatItem.className = `flex items-center space-x-3 p-3 cursor-pointer hover:bg-gray-700 ${isActive ? 'bg-gray-600' : ''}`;
+                chatItem.dataset.chatId = chatDoc.id;
+                chatItem.dataset.chatType = chatData.type;
+                
+                chatItem.innerHTML = `
+                    <div class="flex-shrink-0">${chatPic}</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold truncate">${chatName}</p>
+                        <p class="text-xs text-gray-400 truncate">${lastMessage}</p>
+                    </div>
+                `;
+                
+                // Add click listener to open this chat
+                chatItem.addEventListener("click", () => {
+                    openChat(chatDoc.id, chatData.type, chatName, chatPic);
+                });
+                
+                chatList.appendChild(chatItem);
+            }
+        });
+    }
+
+    // ===================================
+    // 10. CHAT WINDOW LOGIC
+    // ===================================
+
+    function openChat(chatId, chatType, chatName, chatPicHtml) {
+        // 1. Update global state
+        activeChatId = chatId;
+        activeChatType = chatType;
+        
+        // 2. Stop previous message listener
+        if (unsubscribeMessages) unsubscribeMessages();
+
+        // 3. Update UI
+        // Highlight active chat in sidebar
+        document.querySelectorAll('#chat-list > div').forEach(el => {
+            if (el.dataset.chatId === chatId) {
+                el.classList.add('bg-gray-600');
+            } else {
+                el.classList.remove('bg-gray-600');
+            }
+        });
+        
+        // Update chat header
+        chatHeaderName.textContent = chatName;
+        chatHeaderPic.innerHTML = chatPicHtml.replace('w-10 h-10', 'w-10 h-10'); // ensure size
+        
+        // Enable message form
+        messageInput.disabled = false;
+        messageForm.querySelector('button').disabled = false;
+        messageInput.placeholder = `Message ${chatName}`;
+        
+        // 4. Clear old messages and listen for new ones
+        messageList.innerHTML = ''; // Clear
+        
+        const messagesRef = collection(db, "chats", chatId, "messages");
+        const q = query(messagesRef, orderBy("timestamp", "asc"), limit(100)); // Load last 100
+        
+        unsubscribeMessages = onSnapshot(q, (querySnapshot) => {
+            querySnapshot.docChanges().forEach(async (change) => {
+                if (change.type === "added") {
+                    const msgData = change.doc.data();
+                    
+                    // Render the message
+                    renderMessage(msgData, msgData.senderId === currentUser.uid);
+                    
+                    // Mark as read (if it's a private chat and not from me)
+                    if (activeChatType === 'private' && msgData.senderId !== currentUser.uid) {
+                        if (!msgData.readBy || !msgData.readBy.includes(currentUser.uid)) {
+                            await updateDoc(change.doc.ref, {
+                                readBy: arrayUnion(currentUser.uid)
+                            });
+                        }
+                    }
+                }
+            });
+            // Scroll to bottom
+            messageList.scrollTop = messageList.scrollHeight;
+        });
+    }
+    
+    // Render a single message
+    async function renderMessage(msgData, isSent) {
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `flex ${isSent ? 'justify-end' : 'justify-start'}`;
+        
+        let senderName = "";
+        let readReceipt = "";
+
+        if (isSent) {
+            // My message
+            senderName = "You";
+            // Check for read receipt
+            if (activeChatType === 'private') {
+                const otherUserId = (await getDoc(doc(db, "chats", activeChatId))).data().participants.find(uid => uid !== currentUser.uid);
+                if (msgData.readBy && msgData.readBy.includes(otherUserId)) {
+                    readReceipt = `<span class="text-xs text-blue-500 ml-1">✓✓</span>`; // Read
+                } else {
+                    readReceipt = `<span class="text-xs text-gray-400 ml-1">✓</span>`; // Delivered
+                }
+            }
+        } else {
+            // Other's message (get their name)
+            if (activeChatType === 'group') {
+                const senderDoc = await getDoc(doc(db, "users", msgData.senderId));
+                senderName = senderDoc.exists() ? senderDoc.data().displayName : "Unknown";
+            }
+        }
+
+        msgDiv.innerHTML = `
+            <div class="max-w-xs lg:max-w-md">
+                ${!isSent && activeChatType === 'group' ? `<p class="text-xs text-gray-600 mb-1">${senderName}</p>` : ''}
+                <div class="px-4 py-2 rounded-lg ${isSent ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white text-gray-800 rounded-bl-none shadow'}">
+                    <p>${msgData.text}</p>
+                    <div class="text-xs ${isSent ? 'text-blue-100' : 'text-gray-400'} text-right mt-1">
+                        ${new Date(msgData.timestamp.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        ${isSent ? readReceipt : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+        messageList.appendChild(msgDiv);
+    }
+    
+    // Handle Sending a Message
+    messageForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = messageInput.value;
+        if (text.trim() === "" || !activeChatId) return;
+
+        const messageData = {
+            senderId: currentUser.uid,
+            text: text,
+            timestamp: Timestamp.now(),
+            readBy: [currentUser.uid] // Sender has always "read" it
+        };
+        
+        try {
+            // 1. Add message to 'messages' subcollection
+            const messagesRef = collection(db, "chats", activeChatId, "messages");
+            await addDoc(messagesRef, messageData);
+            
+            // 2. Update 'lastMessage' on the main chat doc
+            const chatRef = doc(db, "chats", activeChatId);
+            await updateDoc(chatRef, {
+                lastMessage: text,
+                lastMessageTimestamp: messageData.timestamp
+            });
+            
+            // 3. Clear input
+            messageInput.value = "";
+        } catch (error) {
+            console.error("Error sending message: ", error);
+        }
+    });
+
+    // ===================================
+    // 11. MODAL: NEW CHAT LOGIC
+    // ===================================
+    
+    newChatButton.addEventListener("click", () => newChatModal.classList.remove("hidden"));
+    newChatCancel.addEventListener("click", () => newChatModal.classList.add("hidden"));
+    
+    // Search for users
+    let searchTimeout;
+    newChatUsername.addEventListener("keyup", (e) => {
+        clearTimeout(searchTimeout);
+        const searchTerm = e.target.value.toLowerCase();
+        
+        if (searchTerm.length < 3) {
+            newChatResults.innerHTML = "";
+            return;
+        }
+        
+        searchTimeout = setTimeout(async () => {
+            newChatResults.innerHTML = "";
+            newChatError.textContent = "";
+            
+            const q = query(collection(db, "users"), where("username", "==", searchTerm), limit(5));
+            const querySnapshot = await getDocs(q);
+            
+            if (querySnapshot.empty) {
+                newChatError.textContent = "No users found.";
+                return;
+            }
+            
+            querySnapshot.forEach(doc => {
+                const user = doc.data();
+                if (user.uid === currentUser.uid) return; // Don't show self
+                
+                const userDiv = document.createElement("div");
+                userDiv.className = "flex items-center space-x-2 p-2 rounded-md hover:bg-gray-100 cursor-pointer";
+                userDiv.innerHTML = `
+                    ${renderProfilePic(user, 'w-8 h-8')}
+                    <div>
+                        <p class="text-sm font-medium">${user.displayName}</p>
+                        <p class="text-xs text-gray-500">@${user.username}</p>
+                    </div>
+                `;
+                userDiv.addEventListener("click", () => startPrivateChat(user.uid));
+                newChatResults.appendChild(userDiv);
+            });
+        }, 300);
+    });
+
+    async function startPrivateChat(otherUserId) {
+        // 1. Check if a chat already exists
+        const participants = [currentUser.uid, otherUserId].sort(); // Sort UIDs to create a consistent ID
+        
+        const q = query(
+            collection(db, "chats"),
+            where("type", "==", "private"),
+            where("participants", "==", participants)
+        );
+        
+        const querySnapshot = await getDocs(q);
+        
+        let chatId;
+        if (querySnapshot.empty) {
+            // 2. No chat exists, create one
+            const chatData = {
+                type: "private",
+                participants: participants,
+                lastMessage: "Chat created",
+                lastMessageTimestamp: Timestamp.now(),
+                createdAt: Timestamp.now()
+            };
+            const chatDocRef = await addDoc(collection(db, "chats"), chatData);
+            chatId = chatDocRef.id;
+        } else {
+            // 3. Chat exists, get its ID
+            chatId = querySnapshot.docs[0].id;
+        }
+        
+        // 4. Close modal and open chat
+        newChatModal.classList.add("hidden");
+        newChatForm.reset();
+        newChatResults.innerHTML = "";
+        
+        // Find the chat in the sidebar and click it (or wait for listener)
+        // For now, just force-open it. The listener will catch up.
+        const otherUserDoc = await getDoc(doc(db, "users", otherUserId));
+        openChat(
+            chatId, 
+            "private", 
+            otherUserDoc.data().displayName, 
+            renderProfilePic(otherUserDoc.data(), 'w-10 h-10')
+        );
+    }
+    
+    // ===================================
+    // 12. MODAL: NEW GROUP LOGIC
+    // ===================================
+
+    newGroupButton.addEventListener("click", () => {
+        newGroupMemberIds = [currentUser.uid]; // Start with self
+        newGroupMembers.innerHTML = `<span class="bg-gray-200 text-gray-800 text-sm font-medium px-2 py-0.5 rounded-full">You</span>`;
+        newGroupModal.classList.remove("hidden");
+    });
+    newGroupCancel.addEventListener("click", () => newGroupModal.classList.add("hidden"));
+    
+    // Search for group members
+    let groupSearchTimeout;
+    newGroupSearch.addEventListener("keyup", (e) => {
+        clearTimeout(groupSearchTimeout);
+        const searchTerm = e.target.value.toLowerCase();
+        
+        if (searchTerm.length < 3) {
+            newGroupSearchResults.innerHTML = "";
+            return;
+        }
+        
+        groupSearchTimeout = setTimeout(async () => {
+            newGroupSearchResults.innerHTML = "";
+            const q = query(collection(db, "users"), where("username", "==", searchTerm), limit(5));
+            const querySnapshot = await getDocs(q);
+            
+            if (querySnapshot.empty) {
+                newGroupSearchResults.innerHTML = `<p class="text-sm text-gray-500 p-2">No users found.</p>`;
+                return;
+            }
+            
+            querySnapshot.forEach(doc => {
+                const user = doc.data();
+                if (newGroupMemberIds.includes(user.uid)) return; // Don't show if already added
+                
+                const userDiv = document.createElement("div");
+                userDiv.className = "flex items-center justify-between p-2 rounded-md hover:bg-gray-100 cursor-pointer";
+                userDiv.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        ${renderProfilePic(user, 'w-8 h-8')}
+                        <div>
+                            <p class="text-sm font-medium">${user.displayName}</p>
+                            <p class="text-xs text-gray-500">@${user.username}</p>
+                        </div>
+                    </div>
+                    <button class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full hover:bg-blue-200">Add</button>
+                `;
+                userDiv.querySelector('button').addEventListener("click", (e) => {
+                    e.preventDefault();
+                    addMemberToGroup(user);
+                    userDiv.remove();
+                });
+                newGroupSearchResults.appendChild(userDiv);
+            });
+        }, 300);
+    });
+
+    function addMemberToGroup(user) {
+        newGroupMemberIds.push(user.uid);
+        
+        const memberSpan = document.createElement("span");
+        memberSpan.className = "bg-gray-200 text-gray-800 text-sm font-medium px-2 py-0.5 rounded-full";
+        memberSpan.textContent = user.displayName;
+        newGroupMembers.appendChild(memberSpan);
+    }
+    
+    // Handle Group Creation
+    newGroupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const groupName = newGroupName.value;
+        if (groupName.trim() === "" || newGroupMemberIds.length < 2) {
+            newGroupError.textContent = "A group must have a name and at least 2 members (including you).";
+            return;
+        }
+
+        try {
+            const chatData = {
+                type: "group",
+                name: groupName,
+                participants: newGroupMemberIds,
+                createdBy: currentUser.uid,
+                lastMessage: "Group created",
+                lastMessageTimestamp: Timestamp.now(),
+                createdAt: Timestamp.now()
+            };
+            const chatDocRef = await addDoc(collection(db, "chats"), chatData);
+            
+            // Close modal, reset form
+            newGroupModal.classList.add("hidden");
+            newGroupForm.reset();
+            newGroupSearchResults.innerHTML = "";
+            newGroupMembers.innerHTML = "";
+            
+            // Open the new group chat
+            openChat(
+                chatDocRef.id, 
+                "group", 
+                groupName, 
+                createDefaultProfilePic(groupName.charAt(0))
+            );
+            
+        } catch (error) {
+            newGroupError.textContent = "Error creating group: " + error.message;
+        }
+    });
+
+    // ===================================
+    // 13. PROFILE PICTURE UPLOAD
+    // ===================================
+    
+    photoUpload.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file || !currentUser) return;
+        
+        uploadStatus.textContent = "Uploading...";
+        
+        try {
+            // 1. Create a storage reference
+            const storageRef = ref(storage, `profile_pics/${currentUser.uid}/${file.name}`);
+            
+            // 2. Upload file
+            const snapshot = await uploadBytes(storageRef, file);
+            
+            // 3. Get download URL
+            const downloadURL = await getDownloadURL(snapshot.ref);
+            
+            // 4. Update user doc in Firestore
+            const userDocRef = doc(db, "users", currentUser.uid);
+            await updateDoc(userDocRef, {
+                photoURL: downloadURL
+            });
+            
+            // 5. Update local state and UI
+            currentUser.photoURL = downloadURL;
+            sidebarProfilePic.innerHTML = createImageProfilePic(downloadURL);
+            
+            uploadStatus.textContent = "Upload complete!";
+            setTimeout(() => uploadStatus.textContent = "", 2000);
+
+        } catch (error) {
+            console.error("Error uploading photo: ", error);
+            uploadStatus.textContent = "Upload failed.";
+        }
+    });
+
+</script>
+
+</body>
+</html>
